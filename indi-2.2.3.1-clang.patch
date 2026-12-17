@@ -1,0 +1,149 @@
+clang -Werror rejects the shared-blob tail pointer, which is written and never read,
+and memset() on the non-trivial property views. Drop the unused tail. Cast the
+view pointer to void*, which is what current indi does for the same warning.
+
+diff -ru a/libs/indicore/sharedblob.c b/libs/indicore/sharedblob.c
+--- a/libs/indicore/sharedblob.c	2026-06-14 16:05:04.000000000 +0200
++++ b/libs/indicore/sharedblob.c	2026-12-18 00:49:02.820151774 +0100
+@@ -291,7 +291,7 @@
+ }
+ 
+ #ifdef ENABLE_INDI_SHARED_MEMORY
+-static shared_buffer * first = NULL, *last = NULL;
++static shared_buffer * first = NULL;
+ 
+ static void sharedBufferAdd(shared_buffer * sb)
+ {
+@@ -303,10 +303,6 @@
+     {
+         first->prev = sb;
+     }
+-    else
+-    {
+-        last = sb;
+-    }
+     first = sb;
+     pthread_mutex_unlock(&shared_buffer_mutex);
+ }
+@@ -342,10 +338,6 @@
+         {
+             sb->next->prev = sb->prev;
+         }
+-        else
+-        {
+-            last = sb->prev;
+-        }
+     }
+     pthread_mutex_unlock(&shared_buffer_mutex);
+     return sb;
+diff -ru a/libs/indidevice/property/indipropertyview.h b/libs/indidevice/property/indipropertyview.h
+--- a/libs/indidevice/property/indipropertyview.h	2026-06-14 16:05:04.000000000 +0200
++++ b/libs/indidevice/property/indipropertyview.h	2026-12-18 00:49:02.820272066 +0100
+@@ -358,7 +358,7 @@
+                 p.clear();
+             }
+             //free(widget()); // #PS: do not delete items, they may be on the stack.
+-            memset(this, 0, sizeof(*this));
++            memset((void*)this, 0, sizeof(*this));
+         }
+     public: // internal use only
+         static PropertyView<T> *cast(PropertyType *raw)
+@@ -383,7 +383,7 @@
+     public:
+         WidgetView()
+         {
+-            memset(this, 0, sizeof(*this));
++            memset((void*)this, 0, sizeof(*this));
+         }
+         WidgetView(const WidgetView<Type> &other): Type(other)
+         {
+@@ -413,7 +413,7 @@
+         void clear()
+         {
+             free(this->text);
+-            memset(this, 0, sizeof(*this));
++            memset((void*)this, 0, sizeof(*this));
+         }
+         // bool isNull() const                                    { return reinterpret_cast<const void*>(this) == nullptr; }
+ 
+@@ -527,7 +527,7 @@
+     public:
+         WidgetView()
+         {
+-            memset(this, 0, sizeof(*this));
++            memset((void*)this, 0, sizeof(*this));
+         }
+         WidgetView(const WidgetView<Type> &other): Type(other)       { }
+         WidgetView(WidgetView<Type> &&other): Type(other)
+@@ -546,7 +546,7 @@
+         ~WidgetView()                                          { }
+         void clear()
+         {
+-            memset(this, 0, sizeof(*this));
++            memset((void*)this, 0, sizeof(*this));
+         }
+         // bool isNull() const                                    { return reinterpret_cast<const void*>(this) == nullptr; }
+ 
+@@ -691,7 +691,7 @@
+     public:
+         WidgetView()
+         {
+-            memset(this, 0, sizeof(*this));
++            memset((void*)this, 0, sizeof(*this));
+         }
+         WidgetView(const WidgetView<Type> &other): Type(other)       { }
+         WidgetView(WidgetView<Type> &&other): Type(other)
+@@ -710,7 +710,7 @@
+         ~WidgetView()                                          { }
+         void clear()
+         {
+-            memset(this, 0, sizeof(*this));
++            memset((void*)this, 0, sizeof(*this));
+         }
+         // bool isNull() const                                    { return reinterpret_cast<const void*>(this) == nullptr; }
+ 
+@@ -820,7 +820,7 @@
+     public:
+         WidgetView()
+         {
+-            memset(this, 0, sizeof(*this));
++            memset((void*)this, 0, sizeof(*this));
+         }
+         WidgetView(const WidgetView<Type> &other): Type(other)       { }
+         WidgetView(WidgetView<Type> &&other): Type(other)
+@@ -839,7 +839,7 @@
+         ~WidgetView()                                          { }
+         void clear()
+         {
+-            memset(this, 0, sizeof(*this));
++            memset((void*)this, 0, sizeof(*this));
+         }
+         // bool isNull() const                                    { return reinterpret_cast<const void*>(this) == nullptr; }
+ 
+@@ -949,7 +949,7 @@
+     public:
+         WidgetView()
+         {
+-            memset(this, 0, sizeof(*this));
++            memset((void*)this, 0, sizeof(*this));
+         }
+         WidgetView(const WidgetView<Type> &other): Type(other)       { }
+         WidgetView(WidgetView<Type> &&other): Type(other)
+@@ -968,7 +968,7 @@
+         ~WidgetView()                                          { /* free(this->blob); */ }
+         void clear()
+         {
+-            /* free(this->blob); */ memset(this, 0, sizeof(*this));
++            /* free(this->blob); */ memset((void*)this, 0, sizeof(*this));
+         }
+         // bool isNull() const                                    { return reinterpret_cast<const void*>(this) == nullptr; }
+ 
+@@ -1113,7 +1113,7 @@
+ template <typename T>
+ inline PropertyView<T>::PropertyView()
+ {
+-    memset(this, 0, sizeof(*this));
++    memset((void*)this, 0, sizeof(*this));
+ }
+ 
+ template <typename T>

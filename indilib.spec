@@ -28,6 +28,9 @@ Url:		https://www.indilib.org/
 Source0:	https://github.com/indilib/indi/archive/v%{version}/%{oname}-%{version}.tar.gz
 # Fix build with lld
 #Patch0:		indi-1.8.5-lld.patch
+# clang -Werror: the shared-blob tail is never read, and memset on the
+# property views hits -Wnontrivial-memcall.
+Patch0:		indi-2.2.3.1-clang.patch
 BuildRequires:	cmake
 BuildRequires:	qmake-qt6
 BuildRequires:	ninja
