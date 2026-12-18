@@ -4,8 +4,21 @@ deprecated space in the bundled JSON literal operators. Drop the unused
 code. Cast the view pointer to void*, which is what current indi does
 for that warning. Remove the space in operator""_json. ieqpro_debug is
 only stored. evalINDI -i is accepted and ignored; stdin is already used
-when no expression argument is given.
+when no expression argument is given. AUX_HDR is ODR-used by
+push_back(), so at -O1 the linker needs the inline constexpr definition.
 
+diff -ru a/drivers/focuser/celestronauxpacket.h b/drivers/focuser/celestronauxpacket.h
+--- a/drivers/focuser/celestronauxpacket.h	2026-06-14 16:05:04.000000000 +0200
++++ b/drivers/focuser/celestronauxpacket.h	2026-12-18 01:42:47.399800242 +0100
+@@ -110,7 +110,7 @@
+         Packet(Target source, Target destination, Command command);
+ 
+         // packet contents
+-        static const uint8_t AUX_HDR = 0x3b;
++        static constexpr uint8_t AUX_HDR = 0x3b;
+         uint32_t length;
+         Target source;
+         Target destination;
 diff -ru a/drivers/telescope/ieqprolegacydriver.cpp b/drivers/telescope/ieqprolegacydriver.cpp
 --- a/drivers/telescope/ieqprolegacydriver.cpp	2026-06-14 16:05:04.000000000 +0200
 +++ b/drivers/telescope/ieqprolegacydriver.cpp	2026-12-18 01:26:44.767583331 +0100
