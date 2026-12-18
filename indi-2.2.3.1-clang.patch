@@ -2,8 +2,30 @@ clang -Werror rejects values that are written and never read, unused
 comparators, memset() on the non-trivial property views, and the
 deprecated space in the bundled JSON literal operators. Drop the unused
 code. Cast the view pointer to void*, which is what current indi does
-for that warning. Remove the space in operator""_json.
+for that warning. Remove the space in operator""_json. ieqpro_debug is
+only stored. evalINDI -i is accepted and ignored; stdin is already used
+when no expression argument is given.
 
+diff -ru a/drivers/telescope/ieqprolegacydriver.cpp b/drivers/telescope/ieqprolegacydriver.cpp
+--- a/drivers/telescope/ieqprolegacydriver.cpp	2026-06-14 16:05:04.000000000 +0200
++++ b/drivers/telescope/ieqprolegacydriver.cpp	2026-12-18 01:26:44.767583331 +0100
+@@ -33,7 +33,6 @@
+ 
+ #define IEQPRO_TIMEOUT 5 /* FD timeout in seconds */
+ 
+-static bool ieqpro_debug                 = false;
+ static bool ieqpro_simulation            = false;
+ static char ieqpro_device[MAXINDIDEVICE] = "iEQ";
+ static IEQInfo simInfo;
+@@ -48,7 +47,7 @@
+ 
+ void set_ieqpro_debug(bool enable)
+ {
+-    ieqpro_debug = enable;
++    (void)enable;
+ }
+ 
+ void set_ieqpro_simulation(bool enable)
 diff -ru a/libs/dsp/align.c b/libs/dsp/align.c
 --- a/libs/dsp/align.c	2026-06-14 16:05:04.000000000 +0200
 +++ b/libs/dsp/align.c	2026-12-18 01:12:39.385077589 +0100
@@ -316,3 +338,24 @@ diff -ru a/libs/indijson.hpp b/libs/indijson.hpp
  {
      return nlohmann::json::json_pointer(std::string(s, n));
  }
+diff -ru a/tools/evalINDI.c b/tools/evalINDI.c
+--- a/tools/evalINDI.c	2026-06-14 16:05:04.000000000 +0200
++++ b/tools/evalINDI.c	2026-12-18 01:29:13.594755314 +0100
+@@ -63,7 +63,6 @@
+ static int verbose;                   /* more tracing */
+ static int eflag;                     /* print each updated expression value*/
+ static int fflag;                     /* print final expression value */
+-static int iflag;                     /* read expression from stdin */
+ static int oflag;                     /* print operands as they change */
+ static int wflag;                     /* wait for expression to be true */
+ static int bflag;                     /* beep when true */
+@@ -115,8 +114,7 @@
+                     host = *++av;
+                     ac--;
+                     break;
+-                case 'i': /* read expression from stdin */
+-                    iflag++;
++                case 'i': /* accepted, ignored: stdin is used when no expression is given */
+                     break;
+                 case 'o': /* print operands as they change */
+                     oflag++;
