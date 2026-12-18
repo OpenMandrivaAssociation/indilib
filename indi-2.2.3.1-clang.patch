@@ -1,7 +1,58 @@
-clang -Werror rejects the shared-blob tail pointer, which is written and never read,
-and memset() on the non-trivial property views. Drop the unused tail. Cast the
+clang -Werror rejects pointers and counters that are written and never read,
+and memset() on the non-trivial property views. Drop the unused values. Cast the
 view pointer to void*, which is what current indi does for the same warning.
 
+diff -ru a/libs/dsp/stream.c b/libs/dsp/stream.c
+--- a/libs/dsp/stream.c	2026-06-14 16:05:04.000000000 +0200
++++ b/libs/dsp/stream.c	2026-12-18 01:10:19.135314458 +0100
+@@ -21,8 +21,6 @@
+ static int dsp_debug = 0;
+ static char* dsp_app_name = NULL;
+ 
+-static int DSP_MAX_THREADS = 1;
+-
+ static unsigned long MAX_THREADS = 1;
+ 
+ static FILE *out = NULL;
+@@ -32,7 +30,6 @@
+ {
+     if(value>0) {
+         MAX_THREADS = value;
+-        DSP_MAX_THREADS = value;
+     }
+     return MAX_THREADS;
+ }
+diff -ru a/libs/indibase/indidrivermain.c b/libs/indibase/indidrivermain.c
+--- a/libs/indibase/indidrivermain.c	2026-06-14 16:05:04.000000000 +0200
++++ b/libs/indibase/indidrivermain.c	2026-12-18 01:10:19.147314612 +0100
+@@ -59,11 +59,6 @@
+ 
+ static LilXML *clixml = NULL;
+ 
+-#define PROCEED_IMMEDIATE 1
+-#define PROCEED_DEFERRED 0
+-static int messageHandling = PROCEED_IMMEDIATE;
+-
+-
+ /* callback when INDI client message arrives on stdin.
+  * collect and dispatch when see outer element closure.
+  * exit if OS trouble or see incompatible INDI version.
+@@ -257,7 +252,6 @@
+     int fd = 0;
+     fd_set rfd;
+ 
+-    messageHandling = PROCEED_DEFERRED;
+     pthread_mutex_lock(&pingReplyMutex);
+     while(!consumePingReply(uid))
+     {
+@@ -279,7 +273,6 @@
+         pthread_mutex_lock(&pingReplyMutex);
+     }
+     pthread_mutex_unlock(&pingReplyMutex);
+-    messageHandling = PROCEED_IMMEDIATE;
+ }
+ 
+ void waitPingReply(const char * uid) {
 diff -ru a/libs/indicore/sharedblob.c b/libs/indicore/sharedblob.c
 --- a/libs/indicore/sharedblob.c	2026-06-14 16:05:04.000000000 +0200
 +++ b/libs/indicore/sharedblob.c	2026-12-18 00:49:02.820151774 +0100
