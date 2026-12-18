@@ -28,8 +28,8 @@ Url:		https://www.indilib.org/
 Source0:	https://github.com/indilib/indi/archive/v%{version}/%{oname}-%{version}.tar.gz
 # Fix build with lld
 #Patch0:		indi-1.8.5-lld.patch
-# clang -Werror: unused written globals, and memset on the property
-# views hits -Wnontrivial-memcall.
+# clang -Werror: unused written globals and comparators, memset on the
+# property views, and the bundled JSON literal operators.
 Patch0:		indi-2.2.3.1-clang.patch
 BuildRequires:	cmake
 BuildRequires:	qmake-qt6

@@ -1,7 +1,104 @@
-clang -Werror rejects pointers and counters that are written and never read,
-and memset() on the non-trivial property views. Drop the unused values. Cast the
-view pointer to void*, which is what current indi does for the same warning.
+clang -Werror rejects values that are written and never read, unused
+comparators, memset() on the non-trivial property views, and the
+deprecated space in the bundled JSON literal operators. Drop the unused
+code. Cast the view pointer to void*, which is what current indi does
+for that warning. Remove the space in operator""_json.
 
+diff -ru a/libs/dsp/align.c b/libs/dsp/align.c
+--- a/libs/dsp/align.c	2026-06-14 16:05:04.000000000 +0200
++++ b/libs/dsp/align.c	2026-12-18 01:12:39.385077589 +0100
+@@ -32,63 +32,6 @@
+     return ((*a1).delta < (*a2).delta ? 1 : -1);
+ }
+ 
+-static int dsp_qsort_delta_diff_asc (const void *arg1, const void *arg2)
+-{
+-    delta_diff* a1 = (delta_diff*)arg1;
+-    delta_diff* a2 = (delta_diff*)arg2;
+-    return ((*a1).delta > (*a2).delta ? 1 : -1);
+-}
+-
+-static int dsp_qsort_triangle_delta_desc(const void *arg1, const void *arg2)
+-{
+-    dsp_triangle* a = (dsp_triangle*)arg1;
+-    dsp_triangle* b = (dsp_triangle*)arg2;
+-    int ret = 0;
+-    int s = 0;
+-    for(s = 0; s < (*a).stars_count; s++)
+-        ret |= ((*a).sizes[s] < (*b).sizes[s]);
+-    return (ret ? 1 : -1);
+-}
+-
+-static int dsp_qsort_triangle_delta_asc(const void *arg1, const void *arg2)
+-{
+-    dsp_triangle* a = (dsp_triangle*)arg1;
+-    dsp_triangle* b = (dsp_triangle*)arg2;
+-    int ret = 0;
+-    int s = 0;
+-    for(s = 0; s < (*a).stars_count; s++)
+-        ret |= ((*a).sizes[s] > (*b).sizes[s]);
+-    return (ret ? 1 : -1);
+-}
+-
+-static int dsp_qsort_triangle_diameter_desc(const void *arg1, const void *arg2)
+-{
+-    dsp_triangle* a = (dsp_triangle*)arg1;
+-    dsp_triangle* b = (dsp_triangle*)arg2;
+-    int ret = 0;
+-    int s = 0;
+-    for(s = 0; s < (*a).stars_count; s++) {
+-        ret |= ((*a).stars[s].diameter < (*b).stars[s].diameter);
+-        ret |= ((*a).stars[s].peak < (*b).stars[s].peak);
+-        ret |= ((*a).stars[s].flux < (*b).stars[s].flux);
+-    }
+-    return (ret ? 1 : -1);
+-}
+-
+-static int dsp_qsort_triangle_diameter_asc(const void *arg1, const void *arg2)
+-{
+-    dsp_triangle* a = (dsp_triangle*)arg1;
+-    dsp_triangle* b = (dsp_triangle*)arg2;
+-    int ret = 0;
+-    int s = 0;
+-    for(s = 0; s < (*a).stars_count; s++) {
+-        ret |= ((*a).stars[s].diameter > (*b).stars[s].diameter);
+-        ret |= ((*a).stars[s].peak > (*b).stars[s].peak);
+-        ret |= ((*a).stars[s].flux > (*b).stars[s].flux);
+-    }
+-    return (ret ? 1 : -1);
+-}
+-
+ static int dsp_qsort_star_diameter_desc(const void *arg1, const void *arg2)
+ {
+     dsp_star* a = (dsp_star*)arg1;
+@@ -96,27 +39,6 @@
+     return ((*a).diameter < (*b).diameter ? 1 : -1);
+ }
+ 
+-static int dsp_qsort_star_diameter_asc(const void *arg1, const void *arg2)
+-{
+-    dsp_star* a = (dsp_star*)arg1;
+-    dsp_star* b = (dsp_star*)arg2;
+-    return ((*a).diameter > (*b).diameter ? 1 : -1);
+-}
+-
+-static int dsp_qsort_double_desc (const void *arg1, const void *arg2)
+-{
+-    double* a = (double*)arg1;
+-    double* b = (double*)arg2;
+-    return ((*a) < (*b) ? 1 : -1);
+-}
+-
+-static int dsp_qsort_double_asc (const void *arg1, const void *arg2)
+-{
+-    double* a = (double*)arg1;
+-    double* b = (double*)arg2;
+-    return ((*a) > (*b) ? 1 : -1);
+-}
+-
+ static double calc_match_score(dsp_triangle t1, dsp_triangle t2, dsp_align_info align_info)
+ {
+     int x = 0;
 diff -ru a/libs/dsp/stream.c b/libs/dsp/stream.c
 --- a/libs/dsp/stream.c	2026-06-14 16:05:04.000000000 +0200
 +++ b/libs/dsp/stream.c	2026-12-18 01:10:19.135314458 +0100
@@ -198,3 +295,24 @@ diff -ru a/libs/indidevice/property/indipropertyview.h b/libs/indidevice/propert
  }
  
  template <typename T>
+diff -ru a/libs/indijson.hpp b/libs/indijson.hpp
+--- a/libs/indijson.hpp	2026-06-14 16:05:04.000000000 +0200
++++ b/libs/indijson.hpp	2026-12-18 01:12:39.417077976 +0100
+@@ -23674,7 +23674,7 @@
+ /// @brief user-defined string literal for JSON values
+ /// @sa https://json.nlohmann.me/api/basic_json/operator_literal_json/
+ JSON_HEDLEY_NON_NULL(1)
+-inline nlohmann::json operator "" _json(const char* s, std::size_t n)
++inline nlohmann::json operator""_json(const char* s, std::size_t n)
+ {
+     return nlohmann::json::parse(s, s + n);
+ }
+@@ -23682,7 +23682,7 @@
+ /// @brief user-defined string literal for JSON pointer
+ /// @sa https://json.nlohmann.me/api/basic_json/operator_literal_json_pointer/
+ JSON_HEDLEY_NON_NULL(1)
+-inline nlohmann::json::json_pointer operator "" _json_pointer(const char* s, std::size_t n)
++inline nlohmann::json::json_pointer operator""_json_pointer(const char* s, std::size_t n)
+ {
+     return nlohmann::json::json_pointer(std::string(s, n));
+ }
